@@ -2,6 +2,9 @@
 *.exe
 *.pdb
 *.cache
+/Code/bin/
+/Code/obj/
+.codegraph/
 
 # 运行时数据（用户自己生成）
 Code/ClipboardToolData/

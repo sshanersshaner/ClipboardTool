@@ -1,28 +1,41 @@
 @echo off
-chcp 65001 >nul
-echo 正在编译 ClipboardTool...
+setlocal EnableExtensions DisableDelayedExpansion
+set "result=1"
 
-set CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
-set REFDIR1=C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2
-set REFDIR2=C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8
-set REFDIR3=C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.1
+pushd "%~dp0"
+if errorlevel 1 goto finish
 
-set REFDIR=%REFDIR1%
-if not exist "%REFDIR%\PresentationFramework.dll" set REFDIR=%REFDIR2%
-if not exist "%REFDIR%\PresentationFramework.dll" set REFDIR=%REFDIR3%
-if not exist "%REFDIR%\PresentationFramework.dll" (
-    echo 未找到 WPF 参考程序集！
-    pause
-    exit /b 1
+echo Building ClipboardTool...
+set "compiler=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if not exist "%compiler%" (
+    echo Error: .NET Framework C# compiler was not found. 1>&2
+    goto cleanup
 )
 
-set REFS=/reference:"%REFDIR%\PresentationFramework.dll" /reference:"%REFDIR%\PresentationCore.dll" /reference:"%REFDIR%\WindowsBase.dll" /reference:"%REFDIR%\System.Xaml.dll" /reference:Tesseract.dll
+set "refroot=%ProgramFiles(x86)%\Reference Assemblies\Microsoft\Framework\.NETFramework"
+for %%V in (v4.7.2 v4.8 v4.7.1) do (
+    if exist "%refroot%\%%V\PresentationFramework.dll" (
+        set "refs=%refroot%\%%V"
+        goto compile
+    )
+)
+echo Error: Install the .NET Framework 4.7.2, 4.8, or 4.7.1 Developer Pack. 1>&2
+goto cleanup
 
-%CSC% /target:winexe /win32icon:app.ico /out:ClipboardTool.exe %REFS% App.cs MainWindow.cs
-
-if %ERRORLEVEL% equ 0 (
-    echo 编译成功！输出: ClipboardTool.exe
+:compile
+"%compiler%" /nologo /target:winexe /win32icon:app.ico /out:ClipboardTool.exe ^
+    /reference:"%refs%\PresentationFramework.dll" /reference:"%refs%\PresentationCore.dll" ^
+    /reference:"%refs%\WindowsBase.dll" /reference:"%refs%\System.Xaml.dll" ^
+    /reference:Tesseract.dll App.cs MainWindow.cs
+set "result=%errorlevel%"
+if "%result%"=="0" (
+    echo Built "%CD%\ClipboardTool.exe".
 ) else (
-    echo 编译失败，错误码: %ERRORLEVEL%
+    echo Build failed with exit code %result%. 1>&2
 )
-pause
+
+:cleanup
+popd
+:finish
+if /i not "%~1"=="--no-pause" pause
+exit /b %result%

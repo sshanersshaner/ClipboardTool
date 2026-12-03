@@ -1,0 +1,2 @@
+# Keep the tested CMD batch bytes in checkouts and source archives.
+/Code/Build.bat -text

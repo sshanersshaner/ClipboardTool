@@ -14,24 +14,6 @@ using System.Windows.Media.Imaging;
 
 namespace ClipboardTool
 {
-    public class ButtonColorScheme
-    {
-        public string Name;
-        public string Normal;
-        public string Hover;
-        public string Press;
-        public string Foreground;
-
-        public ButtonColorScheme(string name, string normal, string hover, string press, string foreground)
-        {
-            Name = name;
-            Normal = normal;
-            Hover = hover;
-            Press = press;
-            Foreground = foreground;
-        }
-    }
-
     public enum ToolboxActionType { Process, RunAs, WinKey, Countdown, Pomodoro }
 
     public class ToolboxItem
@@ -80,65 +62,58 @@ namespace ClipboardTool
         private const int ScreenshotTimeoutCount = 150;
         private IntPtr _previousHwnd = IntPtr.Zero;
 
-        private static Dictionary<string, string> TextColorOptions = new Dictionary<string, string>
+        private const double HomeHeight = 122;
+        private const double ListHeight = 448;
+        private bool _darkTheme;
+        private Button _lightThemeButton;
+        private Button _darkThemeButton;
+        private ControlTemplate _buttonTemplate;
+        private readonly SolidColorBrush _windowBrush = new SolidColorBrush();
+        private readonly SolidColorBrush _surfaceBrush = new SolidColorBrush();
+        private readonly SolidColorBrush _lineBrush = new SolidColorBrush();
+        private readonly SolidColorBrush _textBrush = new SolidColorBrush();
+        private readonly SolidColorBrush _mutedBrush = new SolidColorBrush();
+        private readonly SolidColorBrush _accentBrush = new SolidColorBrush();
+        private readonly SolidColorBrush _accentTextBrush = new SolidColorBrush();
+        private readonly SolidColorBrush _selectedBrush = new SolidColorBrush();
+        private readonly SolidColorBrush _dangerBrush = new SolidColorBrush();
+        private readonly SolidColorBrush _dangerTintBrush = new SolidColorBrush();
+
+        private void ApplyTheme()
         {
-            {"\u9ed1", "#2B2B3A"},
-            {"\u6df1\u7070", "#4A4A5C"},
-            {"\u7070", "#6B6B7A"},
-            {"\u767d", "#FFFFFF"},
-            {"\u7c89", "#FF2D7A"},
-            {"\u7ea2", "#FF3B3B"},
-            {"\u6a59", "#FF7A00"},
-            {"\u9ec4", "#FFD000"},
-            {"\u7eff", "#00C853"},
-            {"\u9752", "#00DCEC"},
-            {"\u84dd", "#2B7BFF"},
-            {"\u7d2b", "#A830E8"},
-        };
+            _windowBrush.Color = ThemeColor("#F4F6F8", "#191C20");
+            _surfaceBrush.Color = ThemeColor("#FFFFFF", "#22262B");
+            _lineBrush.Color = ThemeColor("#D7DEE4", "#3F474F");
+            _textBrush.Color = ThemeColor("#18252B", "#F1F4F6");
+            _mutedBrush.Color = ThemeColor("#51636D", "#AFBDC6");
+            _accentBrush.Color = ThemeColor("#08645E", "#15766D");
+            _accentTextBrush.Color = ThemeColor("#075E58", "#8DE2D3");
+            _selectedBrush.Color = ThemeColor("#DBEFEA", "#26433F");
+            _dangerBrush.Color = ThemeColor("#AE293B", "#C64454");
+            _dangerTintBrush.Color = ThemeColor("#FBE8EA", "#502B33");
+            if (_lightThemeButton != null)
+            {
+                SetSelected(_lightThemeButton, !_darkTheme);
+                SetSelected(_darkThemeButton, _darkTheme);
+            }
+        }
 
-        private static List<string> TextColorRow1 = new List<string>
-            { "\u9ed1", "\u6df1\u7070", "\u7070", "\u767d", "\u7c89", "\u7ea2", "\u6a59", "\u9ec4", "\u7eff", "\u9752", "\u84dd", "\u7d2b" };
-
-        private static Dictionary<string, ButtonColorScheme> ButtonSchemes = new Dictionary<string, ButtonColorScheme>
+        private Color ThemeColor(string light, string dark)
         {
-            {"\u7c89", new ButtonColorScheme("\u7c89", "#FF2D7A", "#FF5C9E", "#CC1A5E", "#FFFFFF")},
-            {"\u7ea2", new ButtonColorScheme("\u7ea2", "#FF3B3B", "#FF6B6B", "#D52020", "#FFFFFF")},
-            {"\u6a59", new ButtonColorScheme("\u6a59", "#FF7A00", "#FF9D3D", "#E65C00", "#FFFFFF")},
-            {"\u9ec4", new ButtonColorScheme("\u9ec4", "#FFD000", "#FFE03D", "#E6B800", "#3D2E00")},
-            {"\u7eff", new ButtonColorScheme("\u7eff", "#00C853", "#33D677", "#00A040", "#FFFFFF")},
-            {"\u9752", new ButtonColorScheme("\u9752", "#00DCEC", "#3DE8F5", "#00B0C0", "#FFFFFF")},
-            {"\u84dd", new ButtonColorScheme("\u84dd", "#2B7BFF", "#5B9CFF", "#1455D6", "#FFFFFF")},
-            {"\u7d2b", new ButtonColorScheme("\u7d2b", "#A830E8", "#C25EFF", "#8A1BC2", "#FFFFFF")},
-            {"\u9ed1", new ButtonColorScheme("\u9ed1", "#2B2B3A", "#454556", "#1A1A28", "#FFFFFF")},
-            {"\u767d", new ButtonColorScheme("\u767d", "#ECECF0", "#F5F5F8", "#D0D0DA", "#424242")},
-        };
+            return (Color)ColorConverter.ConvertFromString(_darkTheme ? dark : light);
+        }
 
-        private static Dictionary<string, string> BackgroundColors = new Dictionary<string, string>
+        private Border CreateShell()
         {
-            {"\u9ed1", "#1A1A2E"},
-            {"\u6df1\u7070", "#4A4A5C"},
-            {"\u767d", "#F8F8FC"},
-            {"\u7070", "#C8C8D0"},
-            {"\u7ea2", "#FFE0E6"},
-            {"\u6df1\u7ea2", "#FF7A8A"},
-            {"\u6a59", "#FFE8D0"},
-            {"\u6df1\u6a59", "#FFB050"},
-            {"\u9ec4", "#FFFBE0"},
-            {"\u6df1\u9ec4", "#FFE03D"},
-            {"\u7eff", "#DCF5E8"},
-            {"\u6df1\u7eff", "#66D699"},
-            {"\u9752", "#D0F5F8"},
-            {"\u6df1\u9752", "#33DCEE"},
-            {"\u84dd", "#D8EAFF"},
-            {"\u6df1\u84dd", "#5BA0FF"},
-            {"\u7d2b", "#F0DCF5"},
-            {"\u6df1\u7d2b", "#B066D6"},
-        };
-
-        private static List<string> BgRow1 = new List<string>
-            { "\u7ea2", "\u6a59", "\u9ec4", "\u7eff", "\u9752", "\u84dd", "\u7d2b", "\u7070", "\u767d" };
-        private static List<string> BgRow2 = new List<string>
-            { "\u6df1\u7ea2", "\u6df1\u6a59", "\u6df1\u9ec4", "\u6df1\u7eff", "\u6df1\u9752", "\u6df1\u84dd", "\u6df1\u7d2b", "\u9ed1", "\u6df1\u7070" };
+            return new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                Background = _windowBrush,
+                BorderBrush = _lineBrush,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10),
+            };
+        }
 
         private static string[] PageNames = { "\u4e3b\u9875\u9762", "\u526a\u8d34\u677f", "\u5e38\u7528\u4fe1\u606f", "\u5de5\u5177\u7bb1" };
 
@@ -146,16 +121,9 @@ namespace ClipboardTool
         private bool _isSettingsOpen = false;
         private Grid _mainGrid;
         private Border _mainBorder;
-        private StackPanel _buttonRow;
         private UIElement _settingsPanel;
-        private string _currentButtonScheme = "\u767d";
-        private string _currentBackgroundColor = "\u767d";
-        private string _currentTextColor = "\u6df1\u7d2b";
-        private bool _useGradient = false;
-        private string _currentGradientScheme = "";
         private bool _isTopmost = true;
         private bool _edgeSnapEnabled = false;
-        private bool _isAnimating = false;
         private bool _isTransparencyEnabled = false;
         private double _transparencyValue = 0.85;
         private bool _autoHideEnabled = false;
@@ -170,7 +138,7 @@ namespace ClipboardTool
 
         // Page state
         private int _currentPage = 0;
-        private TextBlock _pageTitle;
+        private readonly Button[] _pageTabs = new Button[4];
         private Grid _pageContent;
         private Border _page0; // Main
         private Border _page1; // Clipboard
@@ -221,34 +189,22 @@ namespace ClipboardTool
         public MainWindow()
         {
             LoadSettings();
+            ApplyTheme();
             InitializeWindow();
             BuildUI();
-            ApplyBackgroundColor();
             ApplyTopmost();
             SwitchPage(0);
-            // Startup fade-in
-            SourceInitialized += (s2, e2) =>
-            {
-                Opacity = 0;
-                var targetOpacity = _isTransparencyEnabled ? _transparencyValue : 1.0;
-                var anim = new DoubleAnimation(targetOpacity, TimeSpan.FromSeconds(0.35))
-                {
-                    EasingFunction = new CircleEase { EasingMode = EasingMode.EaseOut }
-                };
-                anim.Completed += (s3, e3) =>
-                {
-                    BeginAnimation(Window.OpacityProperty, null);
-                    Opacity = targetOpacity;
-                };
-                BeginAnimation(Window.OpacityProperty, anim);
-            };
+            Opacity = _isTransparencyEnabled ? _transparencyValue : 1.0;
+            Loaded += (s, e) => FadeIn(_mainBorder, 0, 180);
         }
 
         private void InitializeWindow()
         {
             Title = "\u526a\u8d34\u5de5\u5177";
-            Width = 380;
-            Height = 120;
+            Width = 392;
+            Height = HomeHeight;
+            FontFamily = new FontFamily("Segoe UI, Microsoft YaHei UI");
+            UseLayoutRounding = true;
             MinWidth = Width;
             MinHeight = Height;
             WindowStyle = WindowStyle.None;
@@ -322,13 +278,7 @@ namespace ClipboardTool
 
         private void BuildUI()
         {
-            _mainBorder = new Border
-            {
-                CornerRadius = new CornerRadius(0),
-                Background = new SolidColorBrush(Color.FromArgb(255, 250, 250, 254)),
-                Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 2, Color = Colors.Black, Opacity = 0.22 },
-                Padding = new Thickness(8, 6, 8, 6),
-            };
+            _mainBorder = CreateShell();
 
             _mainGrid = new Grid();
             _mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Title bar
@@ -357,7 +307,7 @@ namespace ClipboardTool
             Grid.SetRow(_settingsPanel, 2);
             _mainGrid.Children.Add(_settingsPanel);
 
-            SetMainPageContent();
+            _page0.Child = BuildButtonRow();
 
             _mainBorder.Child = _mainGrid;
             Content = _mainBorder;
@@ -365,160 +315,79 @@ namespace ClipboardTool
 
         private UIElement BuildTitleBar()
         {
-            var bar = new Grid { Margin = new Thickness(0, 0, 0, 4) };
-            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            // Left arrow
-            var leftBtn = new Button
+            var bar = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            for (int i = 0; i < PageNames.Length; i++)
             {
-Content = "\u2039",
-FontSize = 16, FontWeight = FontWeights.Bold,
-Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
-                Background = Brushes.Transparent, BorderThickness = new Thickness(0),
-                Cursor = Cursors.Hand, Width = 24, Height = 24,
-                HorizontalAlignment = HorizontalAlignment.Left,
-            };
-            leftBtn.Click += (s, e) => { SwitchPageAnimated((_currentPage + 3) % 4); };
-            leftBtn.MouseEnter += (s, e) => { leftBtn.Foreground = Brushes.White; leftBtn.Background = new SolidColorBrush(Color.FromRgb(43, 123, 255)); };
-            leftBtn.MouseLeave += (s, e) => { leftBtn.Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)); leftBtn.Background = Brushes.Transparent; };
-            Grid.SetColumn(leftBtn, 0);
-            bar.Children.Add(leftBtn);
+                int page = i;
+                bar.ColumnDefinitions.Add(new ColumnDefinition());
+                var tab = CreateButton(PageNames[i], 30, () => SwitchPage(page, true));
+                tab.Margin = new Thickness(0, 0, 3, 0);
+                _pageTabs[i] = tab;
+                Grid.SetColumn(tab, i);
+                bar.Children.Add(tab);
+            }
 
-            // Page title
-            _pageTitle = new TextBlock
-            {
-                Text = PageNames[0],
-                FontSize = 14, FontWeight = FontWeights.SemiBold,
-Foreground = new SolidColorBrush(Color.FromRgb(70, 70, 82)),
-HorizontalAlignment = HorizontalAlignment.Center,
-VerticalAlignment = VerticalAlignment.Center,
-            };
-            Grid.SetColumn(_pageTitle, 0);
-            bar.Children.Add(_pageTitle);
+            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(33) });
+            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
+            var settings = CreateButton("\u22EF", 30, ToggleSettings);
+            settings.FontSize = 18;
+            settings.Margin = new Thickness(0, 0, 3, 0);
+            NameIconButton(settings, "设置");
+            Grid.SetColumn(settings, PageNames.Length);
+            bar.Children.Add(settings);
+            _settingsButton = settings;
 
-            // Right section: settings + close + right arrow
-            var rightStack = new StackPanel { Orientation = Orientation.Horizontal };
-            Grid.SetColumn(rightStack, 2);
-
-            var rightBtn = new Button
-            {
-Content = "\u203A",
-FontSize = 16, FontWeight = FontWeights.Bold,
-Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
-                Background = Brushes.Transparent, BorderThickness = new Thickness(0),
-                Cursor = Cursors.Hand, Width = 24, Height = 24,
-            };
-            rightBtn.Click += (s, e) => { SwitchPageAnimated((_currentPage + 1) % 4); };
-            rightBtn.MouseEnter += (s, e) => { rightBtn.Foreground = Brushes.White; rightBtn.Background = new SolidColorBrush(Color.FromRgb(43, 123, 255)); };
-            rightBtn.MouseLeave += (s, e) => { rightBtn.Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)); rightBtn.Background = Brushes.Transparent; };
-            rightStack.Children.Add(_settingsButton = BuildSettingsButton());
-            rightStack.Children.Add(BuildCloseButton());
-            rightStack.Children.Add(rightBtn);
-
-            bar.Children.Add(rightStack);
-            Grid.SetRow(bar, 0);
+            var close = CreateButton("\u00D7", 30, Close);
+            close.FontSize = 18;
+            NameIconButton(close, "关闭");
+            Grid.SetColumn(close, PageNames.Length + 1);
+            bar.Children.Add(close);
             return bar;
         }
 
-        private void SwitchPage(int page)
+        private void SwitchPage(int page, bool animate = false)
         {
+            if (animate && page == _currentPage) return;
+            int previous = _currentPage;
+            double fromHeight = ActualHeight > 0 ? ActualHeight : Height;
             _currentPage = page;
-            _pageTitle.Text = PageNames[page];
+            _isSettingsOpen = false;
+            _settingsPanel.Visibility = Visibility.Collapsed;
+            _settingsButton.Visibility = page == 0 ? Visibility.Visible : Visibility.Hidden;
+            SetSelected((Button)_settingsButton, false);
 
-            _page0.Visibility = page == 0 ? Visibility.Visible : Visibility.Collapsed;
-            _page1.Visibility = page == 1 ? Visibility.Visible : Visibility.Collapsed;
-            _page2.Visibility = page == 2 ? Visibility.Visible : Visibility.Collapsed;
-            _page3.Visibility = page == 3 ? Visibility.Visible : Visibility.Collapsed;
-
-            // Settings only on main page
-            _settingsButton.Visibility = page == 0 ? Visibility.Visible : Visibility.Collapsed;
-            if (page != 0 && _isSettingsOpen)
+            for (int i = 0; i < _pageTabs.Length; i++)
             {
-                _isSettingsOpen = false;
-                _settingsPanel.Visibility = Visibility.Collapsed;
+                var view = GetPageBorder(i);
+                view.BeginAnimation(OpacityProperty, null);
+                view.RenderTransform = Transform.Identity;
+                view.Visibility = i == page ? Visibility.Visible : Visibility.Collapsed;
+                SetSelected(_pageTabs[i], i == page);
             }
 
-            SizeToContent = SizeToContent.Manual;
-
-            if (page == 0) { MinHeight = 120; Height = 120; }
-            else { MinHeight = 440; Height = 440; }
-
-            UpdateLayout();
-
+            ResizeForPage(fromHeight, animate);
             if (page == 1) RefreshClipboardList();
             if (page == 2) RefreshCommonList();
             if (page == 3) RefreshToolboxList();
 
-            _pendingDeleteIndex = -1;
+            if (animate && MotionEnabled)
+            {
+                var view = GetPageBorder(page);
+                var offset = new TranslateTransform();
+                view.RenderTransform = offset;
+                offset.BeginAnimation(TranslateTransform.XProperty, Motion(page > previous ? 14 : -14, 0, 175));
+                FadeIn(view, 0.35, 175);
+            }
         }
 
-        private void SwitchPageAnimated(int page)
+        private void ResizeForPage(double fromHeight, bool animate)
         {
-            if (_isAnimating) return;
-            if (page == _currentPage) return;
-
-            _isAnimating = true;
-            int oldPage = _currentPage;
-            bool goingRight = ((page - oldPage + 4) % 4) == 1;
-
-            _currentPage = page;
-            _pageTitle.Text = PageNames[page];
-
-            // Settings only on main page
-            _settingsButton.Visibility = page == 0 ? Visibility.Visible : Visibility.Collapsed;
-            if (page != 0 && _isSettingsOpen)
-            {
-                _isSettingsOpen = false;
-                _settingsPanel.Visibility = Visibility.Collapsed;
-            }
-
+            BeginAnimation(HeightProperty, null);
             SizeToContent = SizeToContent.Manual;
-
-            // Hide the incoming page during height animation; old page stays visible
-            GetPageBorder(page).Visibility = Visibility.Collapsed;
-
-            _pendingDeleteIndex = -1;
-
-            double oldHeight = oldPage == 0 ? 120 : 440;
-            double newHeight = page == 0 ? 120 : 440;
-
-            // Allow shrinking to the smaller of the two
-            MinHeight = Math.Min(oldHeight, newHeight);
-
-            if (Math.Abs(oldHeight - newHeight) > 1)
-            {
-                var heightAnim = new DoubleAnimation(newHeight, TimeSpan.FromSeconds(0.25))
-                {
-                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                };
-                heightAnim.Completed += (s, e) =>
-                {
-                    BeginAnimation(HeightProperty, null);
-                    MinHeight = newHeight;
-                    Dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        if (page == 1) RefreshClipboardList();
-                        if (page == 2) RefreshCommonList();
-                        if (page == 3) RefreshToolboxList();
-                    }), System.Windows.Threading.DispatcherPriority.Background);
-                    DoSlideAnimation(oldPage, page, goingRight);
-                };
-                BeginAnimation(HeightProperty, heightAnim);
-            }
-            else
-            {
-                BeginAnimation(HeightProperty, null);
-                MinHeight = newHeight;
-                Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (page == 1) RefreshClipboardList();
-                    if (page == 2) RefreshCommonList();
-                    if (page == 3) RefreshToolboxList();
-                }), System.Windows.Threading.DispatcherPriority.Background);
-                DoSlideAnimation(oldPage, page, goingRight);
-            }
+            double target = _currentPage == 0 ? HomeHeight : ListHeight;
+            Height = target;
+            if (animate && MotionEnabled && Math.Abs(target - fromHeight) > 1)
+                BeginAnimation(HeightProperty, Motion(fromHeight, target, 195));
         }
 
         private Border GetPageBorder(int index)
@@ -529,55 +398,30 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             return _page3;
         }
 
-        private void DoSlideAnimation(int oldPage, int newPage, bool goingRight)
+        private static bool MotionEnabled { get { return SystemParameters.ClientAreaAnimation; } }
+
+        private static DoubleAnimation Motion(double from, double to, int milliseconds)
         {
-            var oldBorder = GetPageBorder(oldPage);
-            var newBorder = GetPageBorder(newPage);
-
-            var oldTransform = new TranslateTransform(0, 0);
-            var newTransform = new TranslateTransform(goingRight ? 220 : -220, 0);
-            oldBorder.RenderTransform = oldTransform;
-            newBorder.RenderTransform = newTransform;
-
-            oldBorder.Visibility = Visibility.Visible;
-            newBorder.Visibility = Visibility.Visible;
-            oldBorder.Opacity = 1.0;
-            newBorder.Opacity = 0.0;
-
-            var duration = TimeSpan.FromSeconds(0.25);
-            var ease = new CircleEase { EasingMode = EasingMode.EaseOut };
-
-            var oldSlideX = new DoubleAnimation(goingRight ? -220 : 220, duration) { EasingFunction = ease };
-            var oldFade = new DoubleAnimation(0.0, duration) { EasingFunction = ease };
-            var newSlideX = new DoubleAnimation(0, duration) { EasingFunction = ease };
-            var newFade = new DoubleAnimation(1.0, TimeSpan.FromSeconds(0.37)) { EasingFunction = ease };
-
-            newFade.Completed += (s, e) =>
+            return new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(milliseconds))
             {
-                // Commit final states to prevent snap-back
-                oldBorder.BeginAnimation(OpacityProperty, null);
-                oldBorder.RenderTransform = new TranslateTransform(0, 0);
-                oldBorder.Opacity = 1.0;
-                oldBorder.Visibility = Visibility.Collapsed;
-
-                newBorder.BeginAnimation(OpacityProperty, null);
-                newBorder.RenderTransform = new TranslateTransform(0, 0);
-                newBorder.Opacity = 1.0;
-
-                _isAnimating = false;
+                FillBehavior = FillBehavior.Stop,
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
             };
-
-            oldTransform.BeginAnimation(TranslateTransform.XProperty, oldSlideX);
-            oldBorder.BeginAnimation(OpacityProperty, oldFade);
-            newTransform.BeginAnimation(TranslateTransform.XProperty, newSlideX);
-            newBorder.BeginAnimation(OpacityProperty, newFade);
         }
 
-        // Called from BuildUI after _page0 is created, to set its content
-        private void SetMainPageContent()
+        private static void FadeIn(UIElement element, double from, int milliseconds)
         {
-            _buttonRow = BuildButtonRow();
-            _page0.Child = _buttonRow;
+            if (MotionEnabled)
+                element.BeginAnimation(OpacityProperty, Motion(from, 1, milliseconds));
+        }
+
+        private void FlashInvalidInput(TextBox input)
+        {
+            var flash = _surfaceBrush.Clone();
+            input.Background = flash;
+            var animation = new ColorAnimation(_dangerTintBrush.Color, _surfaceBrush.Color, TimeSpan.FromMilliseconds(420));
+            animation.Completed += (s, e) => { if (input.Background == flash) input.Background = _surfaceBrush; };
+            flash.BeginAnimation(SolidColorBrush.ColorProperty, animation);
         }
 
         // ==================== Clipboard Page ====================
@@ -614,25 +458,25 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             _clipJumpRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-            _clipJumpToInput = new TextBox { Width = 40, Height = 22, FontSize = 12, VerticalContentAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center };
-            _clipCountLabel = new TextBlock { Text = "", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0), Foreground = new SolidColorBrush(Color.FromRgb(110, 110, 122)) };
-            _clipJumpRow.Children.Add(new TextBlock { Text = "\u8df3\u8f6c\u5230\u7b2c ", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.FromRgb(110, 110, 122)) });
+            _clipJumpToInput = new TextBox { Background = _surfaceBrush, Foreground = _textBrush, BorderBrush = _lineBrush, CaretBrush = _textBrush, Width = 40, Height = 22, FontSize = 12, VerticalContentAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center };
+            _clipCountLabel = new TextBlock { Text = "", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0), Foreground = _mutedBrush };
+            _clipJumpRow.Children.Add(new TextBlock { Text = "\u8df3\u8f6c\u5230\u7b2c ", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = _mutedBrush });
             _clipJumpRow.Children.Add(_clipJumpToInput);
-            _clipJumpRow.Children.Add(new TextBlock { Text = " \u6761", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.FromRgb(110, 110, 122)) });
+            _clipJumpRow.Children.Add(new TextBlock { Text = " \u6761", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = _mutedBrush });
             _clipJumpRow.Children.Add(_clipCountLabel);
             _clipJumpToInput.KeyDown += (s, e) => { if (e.Key == Key.Enter) DoClipJump(); };
             Grid.SetColumn(_clipJumpRow, 0);
             bar.Children.Add(_clipJumpRow);
 
             _clipSearchRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
-            _clipSearchInput = new TextBox { Width = 260, Height = 22, FontSize = 12, VerticalContentAlignment = VerticalAlignment.Center };
+            _clipSearchInput = new TextBox { Background = _surfaceBrush, Foreground = _textBrush, BorderBrush = _lineBrush, CaretBrush = _textBrush, Width = 260, Height = 22, FontSize = 12, VerticalContentAlignment = VerticalAlignment.Center };
             _clipSearchInput.TextChanged += (s4, e4) => DoClipSearch();
-            _clipSearchRow.Children.Add(new TextBlock { Text = "\u641c\u7d22: ", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.FromRgb(110, 110, 122)) });
+            _clipSearchRow.Children.Add(new TextBlock { Text = "\u641c\u7d22: ", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = _mutedBrush });
             _clipSearchRow.Children.Add(_clipSearchInput);
             Grid.SetColumn(_clipSearchRow, 0);
             bar.Children.Add(_clipSearchRow);
 
-            var searchBtn = new Button { Content = "\u641c\u7d22", FontSize = 11, Width = 40, Height = 22, Background = Brushes.Transparent, Foreground = new SolidColorBrush(Color.FromRgb(110, 110, 122)), BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
+            var searchBtn = new Button { Content = "\u641c\u7d22", FontSize = 11, Width = 40, Height = 22, Background = Brushes.Transparent, Foreground = _mutedBrush, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
             searchBtn.Click += (s5, e5) => ToggleClipSearch(searchBtn);
             Grid.SetColumn(searchBtn, 1);
             bar.Children.Add(searchBtn);
@@ -649,7 +493,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 _clipSearchRow.Visibility = Visibility.Visible;
                 _clipSearchInput.Text = "";
                 _clipSearchInput.Focus();
-                searchBtn.Background = new SolidColorBrush(Color.FromRgb(0x00, 0xC8, 0x53));
+                searchBtn.Background = _accentBrush;
                 searchBtn.Foreground = Brushes.White;
             }
             else
@@ -657,7 +501,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 _clipJumpRow.Visibility = Visibility.Visible;
                 _clipSearchRow.Visibility = Visibility.Collapsed;
                 searchBtn.Background = Brushes.Transparent;
-                searchBtn.Foreground = new SolidColorBrush(Color.FromRgb(110, 110, 122));
+                searchBtn.Foreground = _mutedBrush;
                 _filteredClipItems = null;
                 RefreshClipboardList();
             }
@@ -692,9 +536,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 if (targetCard != null)
                 {
                     var origBg = targetCard.Background;
-                    var accent = (SolidColorBrush)new BrushConverter().ConvertFromString(ButtonSchemes[_currentButtonScheme].Normal);
-                    var hl = new SolidColorBrush(Color.FromArgb(80, accent.Color.R, accent.Color.G, accent.Color.B));
-                    targetCard.Background = hl;
+                    targetCard.Background = _selectedBrush;
                     var t1 = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(0.8) };
                     t1.Tick += (s6, e6) => { targetCard.Background = origBg; t1.Stop(); };
                     t1.Start();
@@ -703,23 +545,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             }
             else
             {
-                var origBg2 = _clipJumpToInput.Background;
-                _clipJumpToInput.Background = new SolidColorBrush(Colors.Red);
-                var t2 = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-                t2.Tick += (s7, e7) =>
-                {
-                    var a2 = new ColorAnimation { To = ((SolidColorBrush)origBg2).Color, Duration = TimeSpan.FromSeconds(0.15) };
-                    _clipJumpToInput.Background.BeginAnimation(SolidColorBrush.ColorProperty, a2);
-                    t2.Stop();
-                };
-                t2.Start();
-                var t3 = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(0.2) };
-                t3.Tick += (s8, e8) => {
-                    var a3 = new ColorAnimation { To = Colors.Red, Duration = TimeSpan.FromSeconds(0.2) };
-                    _clipJumpToInput.Background.BeginAnimation(SolidColorBrush.ColorProperty, a3);
-                    t3.Stop();
-                };
-                t3.Start();
+                FlashInvalidInput(_clipJumpToInput);
             }
         }
 
@@ -744,7 +570,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 {
                     Text = _clipSearchMode ? "\u65e0" : "\u7a7a",
                     FontSize = 18,
-                    Foreground = new SolidColorBrush(Color.FromArgb(100, 150, 150, 160)),
+                    Foreground = _mutedBrush,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     Margin = new Thickness(0, 60, 0, 0),
                 };
@@ -756,7 +582,6 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             {
                 int idx = i;
                 var card = BuildClipboardCard(items[i], idx);
-                card.Opacity = 0;
                 _clipListPanel.Children.Add(card);
             }
 
@@ -782,7 +607,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 {
                     Text = "\u65e0",
                     FontSize = 18,
-                    Foreground = new SolidColorBrush(Color.FromArgb(100, 150, 150, 160)),
+                    Foreground = _mutedBrush,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     Margin = new Thickness(0, 60, 0, 0),
                 };
@@ -794,7 +619,6 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             {
                 int idx = i;
                 var card = BuildClipboardCard(items[i], idx);
-                card.Opacity = 0;
                 _clipListPanel.Children.Add(card);
             }
 
@@ -806,13 +630,13 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
 
         private Border BuildClipboardCard(string text, int index)
         {
-            var cardBg = (SolidColorBrush)new BrushConverter().ConvertFromString(ButtonSchemes[_currentButtonScheme].Normal);
-            var cardTint = new SolidColorBrush(Color.FromArgb(20, cardBg.Color.R, cardBg.Color.G, cardBg.Color.B));
 
             var card = new Border
             {
-                CornerRadius = new CornerRadius(6),
-                Background = cardTint,
+                CornerRadius = new CornerRadius(8),
+                Background = _surfaceBrush,
+                BorderBrush = _lineBrush,
+                BorderThickness = new Thickness(1),
                 Margin = new Thickness(0, 0, 0, 4),
                 Padding = new Thickness(8, 6, 4, 6),
                 RenderTransformOrigin = new Point(0.5, 0.5),
@@ -830,7 +654,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxHeight = 48,
                 Cursor = Cursors.Hand,
-                Foreground = new SolidColorBrush(Color.FromRgb(55, 55, 66)),
+                Foreground = _textBrush,
             };
             contentBlock.MouseDown += (s9, e9) =>
             {
@@ -852,18 +676,18 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 FontSize = 16, FontWeight = FontWeights.Bold,
                 Width = 26, Height = 26,
                 Background = Brushes.Transparent,
-                Foreground = new SolidColorBrush(Color.FromRgb(160, 160, 172)),
+                Foreground = _mutedBrush,
                 BorderThickness = new Thickness(0),
                 Cursor = Cursors.Hand,
                 VerticalAlignment = VerticalAlignment.Center,
             };
 
             int capturedIndex = index;
-            var delNormalFg = new SolidColorBrush(Color.FromRgb(160, 160, 172));
+            var delNormalFg = _mutedBrush;
             delBtn.MouseEnter += (s10, e10) => {
                 if (_pendingDeleteIndex != capturedIndex) {
-                    delBtn.Background = new SolidColorBrush(Color.FromArgb(60, 0xE5, 0x3E, 0x3E));
-                    delBtn.Foreground = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E));
+                    delBtn.Background = _dangerTintBrush;
+                    delBtn.Foreground = _dangerBrush;
                 }
             };
             delBtn.MouseLeave += (s11, e11) => {
@@ -891,12 +715,12 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 {
                     if (_pendingDeleteBtn != null) {
                         _pendingDeleteBtn.Background = Brushes.Transparent;
-                        _pendingDeleteBtn.Foreground = new SolidColorBrush(Color.FromRgb(160, 160, 172));
+                        _pendingDeleteBtn.Foreground = _mutedBrush;
                     }
                     _pendingDeleteIndex = capturedIndex;
                     _pendingDeleteBtn = delBtn;
                     delBtn.Foreground = Brushes.White;
-                    var redBrush = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E));
+                    var redBrush = _dangerBrush;
                     delBtn.Background = redBrush;
                 }
             };
@@ -937,17 +761,17 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            var addBtn = new Button { Content = "\uff0b", FontSize = 14, Width = 24, Height = 24, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, Foreground = new SolidColorBrush(Color.FromRgb(110, 110, 122)) };
+            var addBtn = new Button { Content = "\uff0b", FontSize = 14, Width = 24, Height = 24, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, Foreground = _mutedBrush };
             addBtn.Click += (s13, e13) => ShowAddCommonDialog();
             Grid.SetColumn(addBtn, 0);
             bar.Children.Add(addBtn);
 
             var jumpRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-            _commonJumpToInput = new TextBox { Width = 40, Height = 22, FontSize = 12, VerticalContentAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center };
-            _commonCountLabel = new TextBlock { Text = "", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0), Foreground = new SolidColorBrush(Color.FromRgb(110, 110, 122)) };
-            jumpRow.Children.Add(new TextBlock { Text = "\u8df3\u8f6c\u5230\u7b2c ", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.FromRgb(110, 110, 122)) });
+            _commonJumpToInput = new TextBox { Background = _surfaceBrush, Foreground = _textBrush, BorderBrush = _lineBrush, CaretBrush = _textBrush, Width = 40, Height = 22, FontSize = 12, VerticalContentAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center };
+            _commonCountLabel = new TextBlock { Text = "", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0), Foreground = _mutedBrush };
+            jumpRow.Children.Add(new TextBlock { Text = "\u8df3\u8f6c\u5230\u7b2c ", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = _mutedBrush });
             jumpRow.Children.Add(_commonJumpToInput);
-            jumpRow.Children.Add(new TextBlock { Text = " \u6761", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.FromRgb(110, 110, 122)) });
+            jumpRow.Children.Add(new TextBlock { Text = " \u6761", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = _mutedBrush });
             jumpRow.Children.Add(_commonCountLabel);
             _commonJumpToInput.KeyDown += (s14, e14) => { if (e14.Key == Key.Enter) DoCommonJump(); };
             Grid.SetColumn(jumpRow, 1);
@@ -966,9 +790,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 if (targetCard != null)
                 {
                     var origBg = targetCard.Background;
-                    var accent = (SolidColorBrush)new BrushConverter().ConvertFromString(ButtonSchemes[_currentButtonScheme].Normal);
-                    var hl = new SolidColorBrush(Color.FromArgb(80, accent.Color.R, accent.Color.G, accent.Color.B));
-                    targetCard.Background = hl;
+                    targetCard.Background = _selectedBrush;
                     var t4 = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(0.8) };
                     t4.Tick += (s15, e15) => { targetCard.Background = origBg; t4.Stop(); };
                     t4.Start();
@@ -977,23 +799,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             }
             else
             {
-                var origBg3 = _commonJumpToInput.Background;
-                _commonJumpToInput.Background = new SolidColorBrush(Colors.Red);
-                var t5 = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-                t5.Tick += (s16, e16) =>
-                {
-                    var a4 = new ColorAnimation { To = ((SolidColorBrush)origBg3).Color, Duration = TimeSpan.FromSeconds(0.15) };
-                    _commonJumpToInput.Background.BeginAnimation(SolidColorBrush.ColorProperty, a4);
-                    t5.Stop();
-                };
-                t5.Start();
-                var t6 = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(0.2) };
-                t6.Tick += (s17, e17) => {
-                    var a5 = new ColorAnimation { To = Colors.Red, Duration = TimeSpan.FromSeconds(0.2) };
-                    _commonJumpToInput.Background.BeginAnimation(SolidColorBrush.ColorProperty, a5);
-                    t6.Stop();
-                };
-                t6.Start();
+                FlashInvalidInput(_commonJumpToInput);
             }
         }
 
@@ -1014,7 +820,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 {
                     Text = "\u7a7a",
                     FontSize = 18,
-                    Foreground = new SolidColorBrush(Color.FromArgb(100, 150, 150, 160)),
+                    Foreground = _mutedBrush,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     Margin = new Thickness(0, 60, 0, 0),
                 };
@@ -1026,7 +832,6 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             {
                 int idx = i;
                 var card = BuildCommonCard(_commonItems[i], idx);
-                card.Opacity = 0;
                 _commonListPanel.Children.Add(card);
             }
 
@@ -1038,15 +843,15 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
 
         private Border BuildCommonCard(string text, int index)
         {
-            var cardBg = (SolidColorBrush)new BrushConverter().ConvertFromString(ButtonSchemes[_currentButtonScheme].Normal);
-            var cardTint = new SolidColorBrush(Color.FromArgb(20, cardBg.Color.R, cardBg.Color.G, cardBg.Color.B));
-            var btnHoverBg = new SolidColorBrush(Color.FromArgb(40, cardBg.Color.R, cardBg.Color.G, cardBg.Color.B));
-            var btnHoverFg = (SolidColorBrush)new BrushConverter().ConvertFromString(ButtonSchemes[_currentButtonScheme].Normal);
+            var btnHoverBg = _selectedBrush;
+            var btnHoverFg = _accentTextBrush;
 
             var card = new Border
             {
-                CornerRadius = new CornerRadius(6),
-                Background = cardTint,
+                CornerRadius = new CornerRadius(8),
+                Background = _surfaceBrush,
+                BorderBrush = _lineBrush,
+                BorderThickness = new Thickness(1),
                 Margin = new Thickness(0, 0, 0, 4),
                 Padding = new Thickness(8, 6, 0, 6),
                 RenderTransformOrigin = new Point(0.5, 0.5),
@@ -1065,7 +870,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 MaxHeight = 48,
                 Height = 48,
                 Cursor = Cursors.Hand,
-                Foreground = new SolidColorBrush(Color.FromRgb(55, 55, 66)),
+                Foreground = _textBrush,
             };
             contentBlock.MouseDown += (s18, e18) =>
             {
@@ -1083,7 +888,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             var btnStack = new StackPanel { Orientation = Orientation.Vertical, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0) };
 
             int capturedIndex = index;
-            var defaultFg = new SolidColorBrush(Color.FromRgb(130, 130, 140));
+            var defaultFg = _mutedBrush;
 
             var upBtn = new Button { Content = "\u2191", FontSize = 11, Width = 22, Height = 20, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, Foreground = defaultFg, Padding = new Thickness(0) };
             upBtn.MouseEnter += (s19, e19) => { upBtn.Background = btnHoverBg; upBtn.Foreground = btnHoverFg; };
@@ -1099,9 +904,9 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 }
             };
 
-            var delBtn = new Button { Content = "\u2212", FontSize = 14, Width = 22, Height = 20, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 140)), Padding = new Thickness(0) };
-            delBtn.MouseEnter += (s22, e22) => { delBtn.Background = new SolidColorBrush(Color.FromArgb(60, 0xE5, 0x3E, 0x3E)); delBtn.Foreground = new SolidColorBrush(Color.FromRgb(0xE5, 0x3E, 0x3E)); };
-            delBtn.MouseLeave += (s23, e23) => { delBtn.Background = Brushes.Transparent; delBtn.Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 140)); };
+            var delBtn = new Button { Content = "\u2212", FontSize = 14, Width = 22, Height = 20, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, Foreground = _mutedBrush, Padding = new Thickness(0) };
+            delBtn.MouseEnter += (s22, e22) => { delBtn.Background = _dangerTintBrush; delBtn.Foreground = _dangerBrush; };
+            delBtn.MouseLeave += (s23, e23) => { delBtn.Background = Brushes.Transparent; delBtn.Foreground = _mutedBrush; };
             delBtn.Click += (s24, e24) => {
                 _commonItems.RemoveAt(capturedIndex);
                 SaveCommonItems();
@@ -1134,9 +939,6 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
 
         private void ShowAddCommonDialog()
         {
-            var scheme = ButtonSchemes[_currentButtonScheme];
-            var accent = (SolidColorBrush)new BrushConverter().ConvertFromString(scheme.Normal);
-
             var dialog = new Window
             {
                 Title = "\u6dfb\u52a0\u5e38\u7528\u4fe1\u606f",
@@ -1144,17 +946,14 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 WindowStyle = WindowStyle.None,
                 AllowsTransparency = true,
                 Background = Brushes.Transparent,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                Owner = this,
+                ShowInTaskbar = false,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = ResizeMode.NoResize,
                 Topmost = true,
             };
 
-            var outerBorder = new Border
-            {
-                CornerRadius = new CornerRadius(0),
-                Background = new SolidColorBrush(Color.FromArgb(250, 245, 245, 250)),
-                Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 2, Color = Colors.Black, Opacity = 0.20 },
-            };
+            var outerBorder = CreateShell();
 
             var g2 = new Grid { Margin = new Thickness(14) };
             g2.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1165,17 +964,17 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             titleBar2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             titleBar2.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var title2 = new TextBlock { Text = "\u6dfb\u52a0\u5e38\u7528\u4fe1\u606f", FontSize = 14, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            var title2 = new TextBlock { Text = "\u6dfb\u52a0\u5e38\u7528\u4fe1\u606f", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = _textBrush, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(title2, 0);
             titleBar2.Children.Add(title2);
 
-            var confirmBtn = new Button { Content = "\u2713", FontSize = 16, Width = 28, Height = 28, Background = accent, Foreground = Brushes.White, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
+            var confirmBtn = new Button { Content = "\u2713", FontSize = 16, Width = 28, Height = 28, Background = _accentBrush, Foreground = Brushes.White, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
             Grid.SetColumn(confirmBtn, 1);
             titleBar2.Children.Add(confirmBtn);
             Grid.SetRow(titleBar2, 0);
             g2.Children.Add(titleBar2);
 
-            var input = new TextBox { TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 13 };
+            var input = new TextBox { Background = _surfaceBrush, Foreground = _textBrush, BorderBrush = _lineBrush, CaretBrush = _textBrush, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 13 };
             Grid.SetRow(input, 1);
             g2.Children.Add(input);
 
@@ -1191,7 +990,6 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 dialog.Close();
             };
 
-            Grid.SetRow(confirmBtn, 2);
             outerBorder.Child = g2;
             dialog.Content = outerBorder;
 
@@ -1210,7 +1008,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             var layout = new Grid();
             layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-            _toolboxScrollViewer = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
+            _toolboxScrollViewer = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             _toolboxListPanel = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 4, 0, 0) };
             _toolboxScrollViewer.Content = _toolboxListPanel;
             _toolboxScrollViewer.ScrollChanged += OnToolboxScrollChanged;
@@ -1236,37 +1034,23 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             {
                 int idx = i;
                 var card = BuildToolboxCard(_toolboxItems[i], idx);
-                card.Opacity = 0;
                 _toolboxListPanel.Children.Add(card);
             }
 
             Dispatcher.BeginInvoke(new Action(() =>
-            {
-                // Cards already fit, no scroll needed; just fade in
-                for (int j = 0; j < _toolboxListPanel.Children.Count; j++)
-                {
-                    var card = _toolboxListPanel.Children[j] as UIElement;
-                    if (card != null)
-                    {
-                        var anim = new DoubleAnimation(1.0, TimeSpan.FromSeconds(0.15))
-                        {
-                            EasingFunction = new CircleEase { EasingMode = EasingMode.EaseOut }
-                        };
-                        card.BeginAnimation(UIElement.OpacityProperty, anim);
-                    }
-                }
-            }), System.Windows.Threading.DispatcherPriority.Loaded);
+                AnimateVisibleCards(_toolboxListPanel, _toolboxScrollViewer, _toolboxAnimatedIndices)),
+                System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
         private Border BuildToolboxCard(ToolboxItem item, int index)
         {
-            var cardBg = (SolidColorBrush)new BrushConverter().ConvertFromString(ButtonSchemes[_currentButtonScheme].Normal);
-            var cardTint = new SolidColorBrush(Color.FromArgb(20, cardBg.Color.R, cardBg.Color.G, cardBg.Color.B));
 
             var card = new Border
             {
-                CornerRadius = new CornerRadius(6),
-                Background = cardTint,
+                CornerRadius = new CornerRadius(8),
+                Background = _surfaceBrush,
+                BorderBrush = _lineBrush,
+                BorderThickness = new Thickness(1),
                 Margin = new Thickness(0, 0, 0, 4),
                 Padding = new Thickness(12, 8, 8, 8),
                 Cursor = Cursors.Hand,
@@ -1277,7 +1061,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 Text = item.Label,
                 FontSize = 13,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Color.FromRgb(55, 55, 66)),
+                Foreground = _textBrush,
                 VerticalAlignment = VerticalAlignment.Center,
             };
 
@@ -1366,9 +1150,6 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 return;
             }
 
-            var scheme = ButtonSchemes[_currentButtonScheme];
-            var accent = (SolidColorBrush)new BrushConverter().ConvertFromString(scheme.Normal);
-
             var dialog = new Window
             {
                 Title = "\u5012\u8ba1\u65f6",
@@ -1376,17 +1157,14 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 WindowStyle = WindowStyle.None,
                 AllowsTransparency = true,
                 Background = Brushes.Transparent,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                Owner = this,
+                ShowInTaskbar = false,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = ResizeMode.NoResize,
                 Topmost = true,
             };
 
-            var outerBorder = new Border
-            {
-                CornerRadius = new CornerRadius(0),
-                Background = new SolidColorBrush(Color.FromArgb(250, 245, 245, 250)),
-                Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 2, Color = Colors.Black, Opacity = 0.20 },
-            };
+            var outerBorder = CreateShell();
 
             var g = new Grid { Margin = new Thickness(14) };
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1397,17 +1175,17 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
             titleBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             titleBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var title2 = new TextBlock { Text = "\u5012\u8ba1\u65f6\uff08\u5206\u949f\uff09", FontSize = 14, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            var title2 = new TextBlock { Text = "\u5012\u8ba1\u65f6\uff08\u5206\u949f\uff09", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = _textBrush, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(title2, 0);
             titleBar.Children.Add(title2);
 
-            var confirmBtn = new Button { Content = "\u2713", FontSize = 16, Width = 28, Height = 28, Background = accent, Foreground = Brushes.White, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
+            var confirmBtn = new Button { Content = "\u2713", FontSize = 16, Width = 28, Height = 28, Background = _accentBrush, Foreground = Brushes.White, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
             Grid.SetColumn(confirmBtn, 1);
             titleBar.Children.Add(confirmBtn);
             Grid.SetRow(titleBar, 0);
             g.Children.Add(titleBar);
 
-            var input = new TextBox { FontSize = 16, TextAlignment = TextAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Text = "5" };
+            var input = new TextBox { Background = _surfaceBrush, Foreground = _textBrush, BorderBrush = _lineBrush, CaretBrush = _textBrush, FontSize = 16, TextAlignment = TextAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Text = "5" };
             Grid.SetRow(input, 1);
             g.Children.Add(input);
 
@@ -1426,7 +1204,6 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 }
             };
 
-            Grid.SetRow(confirmBtn, 2);
             outerBorder.Child = g;
             dialog.Content = outerBorder;
             outerBorder.MouseDown += (sb, eb) => { if (eb.LeftButton == MouseButtonState.Pressed) dialog.DragMove(); };
@@ -1583,6 +1360,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
         // ==================== Shared Animation Helpers ====================
         private static void AnimateVisibleCards(StackPanel panel, ScrollViewer viewer, HashSet<int> animatedIndices)
         {
+            if (!MotionEnabled || !viewer.IsVisible) return;
             for (int i = 0; i < panel.Children.Count; i++)
             {
                 if (animatedIndices.Contains(i)) continue;
@@ -1595,14 +1373,10 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
                 double cardBottom = cardTop + card.RenderSize.Height;
                 double viewBottom = viewer.ViewportHeight;
 
-                if (cardBottom > 0 && cardTop < viewBottom && cardTop >= -10)
+                if (cardBottom > 0 && cardTop < viewBottom)
                 {
                     animatedIndices.Add(i);
-                    var anim = new DoubleAnimation(1.0, TimeSpan.FromSeconds(0.15))
-                    {
-                        EasingFunction = new CircleEase { EasingMode = EasingMode.EaseOut }
-                    };
-                    card.BeginAnimation(UIElement.OpacityProperty, anim);
+                    FadeIn(card, 0.72, 145);
                 }
             }
         }
@@ -1627,49 +1401,23 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)),
 
         // ==================== Existing Methods ====================
 
-        private UIElement BuildSettingsButton()
-        {
-            var btn = new Button
-            {
-Content = "\u22EF", Width = 24, Height = 24, FontSize = 18, FontWeight = FontWeights.Bold,
-Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)), Background = Brushes.Transparent,
-                BorderThickness = new Thickness(0), Cursor = Cursors.Hand,
-                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 2, 2, 0), ToolTip = "\u8bbe\u7f6e",
-            };
-            btn.MouseEnter += (s, e) => { btn.Foreground = Brushes.White; btn.Background = new SolidColorBrush(Color.FromRgb(100, 149, 237)); };
-            btn.MouseLeave += (s, e) => { btn.Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)); btn.Background = Brushes.Transparent; };
-            btn.Click += (s, e) => ToggleSettings();
-            return btn;
-        }
-
-        private UIElement BuildCloseButton()
-        {
-            var btn = new Button
-            {
-Content = "\u00D7", Width = 24, Height = 24, FontSize = 16, FontWeight = FontWeights.Bold,
-Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)), Background = Brushes.Transparent,
-                BorderThickness = new Thickness(0), Cursor = Cursors.Hand,
-                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 2, 2, 0), ToolTip = "\u5173\u95ed",
-            };
-            btn.MouseEnter += (s, e) => { btn.Foreground = Brushes.White; btn.Background = new SolidColorBrush(Color.FromRgb(231, 76, 60)); };
-            btn.MouseLeave += (s, e) => { btn.Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)); btn.Background = Brushes.Transparent; };
-            btn.Click += (s, e) => Close();
-            return btn;
-        }
-
-
         private UIElement BuildSettingsPanel()
         {
             var panel = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(4, 8, 4, 4) };
-            var sep = new Border { Height = 1, Background = new SolidColorBrush(Color.FromArgb(80, 180, 180, 190)), Margin = new Thickness(0, 0, 0, 4) };
-            panel.Children.Add(sep);
-            panel.Children.Add(BuildBackgroundColorRow());
-            panel.Children.Add(BuildButtonColorRow());
-            panel.Children.Add(BuildTextColorRow());
-            var sep2 = new Border { Height = 1, Background = new SolidColorBrush(Color.FromArgb(80, 180, 180, 190)), Margin = new Thickness(0, 4, 0, 0) };
-            panel.Children.Add(sep2);
+            var themeRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 0, 0, 7) };
+            themeRow.Children.Add(new TextBlock { Text = "外观", Width = 90, Foreground = _textBrush, VerticalAlignment = VerticalAlignment.Center });
+            _lightThemeButton = CreateButton("亮色", 28, () => ChooseTheme(false));
+            _darkThemeButton = CreateButton("暗色", 28, () => ChooseTheme(true));
+            foreach (var option in new[] { _lightThemeButton, _darkThemeButton })
+            {
+                option.Width = 62;
+                option.Margin = new Thickness(0, 0, 4, 0);
+                themeRow.Children.Add(option);
+            }
+            SetSelected(_lightThemeButton, !_darkTheme);
+            SetSelected(_darkThemeButton, _darkTheme);
+            panel.Children.Add(themeRow);
+            panel.Children.Add(new Border { Height = 1, Background = _lineBrush, Margin = new Thickness(0, 0, 0, 4) });
             panel.Children.Add(BuildToggleSwitch("\u7f6e\u9876", _isTopmost, (v) => { _isTopmost = v; ApplyTopmost(); SaveSettings(); }));
             panel.Children.Add(BuildToggleSwitch("\u8fb9\u7f18\u5438\u9644", _edgeSnapEnabled, (v) => { _edgeSnapEnabled = v; SaveSettings(); }));
             panel.Children.Add(BuildToggleSwitch("\u622a\u56fe\u63d0\u53d6\u6587\u5b57", _extractTextEnabled, (v) => { _extractTextEnabled = v; SaveSettings(); }));
@@ -1683,9 +1431,9 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)), Background = Bru
         private UIElement BuildMaxHistoryRow()
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 5, 4, 3) };
-            var label = new TextBlock { Text = "\u6700\u5927\u8bb0\u5f55\u6570", FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = GetTextBrush(), VerticalAlignment = VerticalAlignment.Center, Width = 90 };
+            var label = new TextBlock { Text = "\u6700\u5927\u8bb0\u5f55\u6570", FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = _textBrush, VerticalAlignment = VerticalAlignment.Center, Width = 90 };
             row.Children.Add(label);
-            var input = new TextBox { Width = 50, Height = 22, FontSize = 12, VerticalContentAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, Text = _maxHistory.ToString() };
+            var input = new TextBox { Background = _surfaceBrush, Foreground = _textBrush, BorderBrush = _lineBrush, CaretBrush = _textBrush, Width = 50, Height = 22, FontSize = 12, VerticalContentAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, Text = _maxHistory.ToString() };
             row.Children.Add(input);
             input.LostFocus += (s, e) =>
             {
@@ -1700,23 +1448,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)), Background = Bru
                 else
                 {
                     input.Text = _maxHistory.ToString();
-                    var origBg = input.Background;
-                    input.Background = new SolidColorBrush(Colors.Red);
-                    var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-                    timer.Tick += (s2, e2) =>
-                    {
-                        var anim = new ColorAnimation { To = ((SolidColorBrush)origBg).Color, Duration = TimeSpan.FromSeconds(0.15) };
-                        input.Background.BeginAnimation(SolidColorBrush.ColorProperty, anim);
-                        timer.Stop();
-                    };
-                    timer.Start();
-                    var timer2 = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(0.2) };
-                    timer2.Tick += (s3, e3) => {
-                        var anim = new ColorAnimation { To = Colors.Red, Duration = TimeSpan.FromSeconds(0.2) };
-                        input.Background.BeginAnimation(SolidColorBrush.ColorProperty, anim);
-                        timer2.Stop();
-                    };
-                    timer2.Start();
+                    FlashInvalidInput(input);
                 }
             };
             input.KeyDown += (s, e) => { if (e.Key == Key.Enter) { var fe = Keyboard.FocusedElement as UIElement; if (fe != null) fe.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)); } };
@@ -1740,7 +1472,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)), Background = Bru
 
             sliderRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(78, 2, 4, 3), Visibility = _isTransparencyEnabled ? Visibility.Visible : Visibility.Collapsed };
             var slider = new Slider { Minimum = 0.1, Maximum = 1.0, Value = _transparencyValue, Width = 120, SmallChange = 0.05, LargeChange = 0.1, VerticalAlignment = VerticalAlignment.Center };
-            var valueLabel = new TextBlock { Text = (_transparencyValue * 100).ToString("F0") + "%", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), Foreground = new SolidColorBrush(Color.FromRgb(110, 110, 122)), Width = 36 };
+            var valueLabel = new TextBlock { Text = (_transparencyValue * 100).ToString("F0") + "%", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), Foreground = _mutedBrush, Width = 36 };
             slider.ValueChanged += (s, e2) =>
             {
                 _transparencyValue = e2.NewValue;
@@ -1755,314 +1487,139 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)), Background = Bru
             return container;
         }
 
-        private StackPanel BuildBackgroundColorRow()
-        {
-            var themeFg = GetTextBrush();
-            var themeNormal = (SolidColorBrush)new BrushConverter().ConvertFromString(ButtonSchemes[_currentButtonScheme].Normal);
-            var row = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 2, 0, 2) };
-            var headerRow = new StackPanel { Orientation = Orientation.Horizontal };
-            var expandBtn = new Button { Content = "\u80cc\u666f\u989c\u8272  \u203A", FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = themeFg, Background = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0)), BorderThickness = new Thickness(0), Cursor = Cursors.Hand, Padding = new Thickness(10, 5, 10, 5), HorizontalContentAlignment = HorizontalAlignment.Left };
-            var expandNormalBg = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0));
-            var expandHoverBg = new SolidColorBrush(themeNormal.Color);
-            expandHoverBg.Opacity = 0.85;
-            var expandBF = new FrameworkElementFactory(typeof(Border));
-            expandBF.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
-            expandBF.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
-            var expandCP = new FrameworkElementFactory(typeof(ContentPresenter));
-            expandCP.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Left);
-            expandCP.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-            expandBF.AppendChild(expandCP);
-            var expandTpl = new ControlTemplate(typeof(Button)); expandTpl.VisualTree = expandBF; expandBtn.Template = expandTpl;
-
-            var colorContainer = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(8, 4, 0, 0), Visibility = Visibility.Collapsed };
-            var wr1 = new WrapPanel { Orientation = Orientation.Horizontal };
-            foreach (var k in BgRow1) { if (BackgroundColors.ContainsKey(k)) wr1.Children.Add(BuildColorSwatch(k, BackgroundColors[k], _currentBackgroundColor, OnBackgroundColorSelected)); }
-            var wr2 = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 0) };
-            foreach (var k in BgRow2) { if (BackgroundColors.ContainsKey(k)) wr2.Children.Add(BuildColorSwatch(k, BackgroundColors[k], _currentBackgroundColor, OnBackgroundColorSelected)); }
-            colorContainer.Children.Add(wr1); colorContainer.Children.Add(wr2);
-
-            expandBtn.Click += (s, e) => { colorContainer.Visibility = colorContainer.Visibility == Visibility.Collapsed ? Visibility.Visible : Visibility.Collapsed; };
-            expandBtn.MouseEnter += (s, e) => { expandBtn.Background = expandHoverBg; };
-            expandBtn.MouseLeave += (s, e) => { expandBtn.Background = expandNormalBg; };
-            headerRow.Children.Add(expandBtn); row.Children.Add(headerRow); row.Children.Add(colorContainer);
-            return row;
-        }
-
-        private StackPanel BuildButtonColorRow()
-        {
-            var themeFg = GetTextBrush();
-            var themeNormal = (SolidColorBrush)new BrushConverter().ConvertFromString(ButtonSchemes[_currentButtonScheme].Normal);
-            var row = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 2, 0, 2) };
-            var hr = new StackPanel { Orientation = Orientation.Horizontal };
-            var btn = new Button { Content = "\u6309\u94ae\u989c\u8272  \u203A", FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = themeFg, Background = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0)), BorderThickness = new Thickness(0), Cursor = Cursors.Hand, Padding = new Thickness(10, 5, 10, 5), HorizontalContentAlignment = HorizontalAlignment.Left };
-            var nBg = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0));
-            var hBg = new SolidColorBrush(themeNormal.Color); hBg.Opacity = 0.85;
-            var bf = new FrameworkElementFactory(typeof(Border)); bf.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
-            bf.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
-            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
-            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Left);
-            cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-            bf.AppendChild(cp); var tpl = new ControlTemplate(typeof(Button)); tpl.VisualTree = bf; btn.Template = tpl;
-
-            var picker = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(8, 4, 0, 0), Visibility = Visibility.Collapsed };
-            var swatchRow = new WrapPanel { Orientation = Orientation.Horizontal };
-            var currentKey = _useGradient ? _currentGradientScheme : _currentButtonScheme;
-            foreach (var k in ButtonSchemes.Keys)
-            {
-                var dc = ButtonSchemes[k].Normal;
-                swatchRow.Children.Add(BuildColorSwatch(k, dc, currentKey, (name) => {
-                    _currentButtonScheme = name;
-                    _currentGradientScheme = name;
-                    RebuildButtonRow();
-                    SaveSettings();
-                    RebuildSettingsPanel();
-                }));
-            }
-            picker.Children.Add(swatchRow);
-
-            // \u6e10\u53d8\u5b50\u5f00\u5173
-            var gradRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            var gradLabel = new TextBlock { Text = "\u6e10\u53d8\u6548\u679c", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = themeFg, VerticalAlignment = VerticalAlignment.Center, Width = 80 };
-            gradRow.Children.Add(gradLabel);
-            var gradTc = _useGradient ? new SolidColorBrush(themeNormal.Color) : new SolidColorBrush(Color.FromRgb(0xCC, 0xCC, 0xCC));
-            var gradTrack = new Border { Width = 40, Height = 20, CornerRadius = new CornerRadius(10), Background = gradTc, Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center };
-            var gradThumb = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Background = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(_useGradient ? 22 : 2, 0, 0, 0) };
-            var gradCt = new Grid(); gradCt.Children.Add(gradThumb); gradTrack.Child = gradCt;
-            bool gradOn = _useGradient;
-            gradTrack.MouseDown += (s, e) => {
-                gradOn = !gradOn;
-                _useGradient = gradOn;
-                gradThumb.BeginAnimation(FrameworkElement.MarginProperty, new ThicknessAnimation { To = new Thickness(gradOn ? 22 : 2, 0, 0, 0), Duration = TimeSpan.FromSeconds(0.2), AccelerationRatio = 0.3, DecelerationRatio = 0.3 });
-                var toC = gradOn ? themeNormal.Color : Color.FromRgb(0xCC, 0xCC, 0xCC);
-                gradTrack.Background.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation { To = toC, Duration = TimeSpan.FromSeconds(0.2) });
-                RebuildButtonRow();
-                SaveSettings();
-            };
-            gradRow.Children.Add(gradTrack);
-            picker.Children.Add(gradRow);
-
-            btn.Click += (s, e) => { picker.Visibility = picker.Visibility == Visibility.Collapsed ? Visibility.Visible : Visibility.Collapsed; };
-            btn.MouseEnter += (s, e) => { btn.Background = hBg; };
-            btn.MouseLeave += (s, e) => { btn.Background = nBg; };
-            hr.Children.Add(btn); row.Children.Add(hr); row.Children.Add(picker);
-            return row;
-        }
-
-        private StackPanel BuildTextColorRow()
-        {
-            var themeFg = GetTextBrush();
-            var themeNormal = (SolidColorBrush)new BrushConverter().ConvertFromString(ButtonSchemes[_currentButtonScheme].Normal);
-            var row = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 2, 0, 2) };
-            var hr = new StackPanel { Orientation = Orientation.Horizontal };
-            var btn = new Button { Content = "\u6587\u5b57\u989c\u8272  \u203A", FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = themeFg, Background = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0)), BorderThickness = new Thickness(0), Cursor = Cursors.Hand, Padding = new Thickness(10, 5, 10, 5), HorizontalContentAlignment = HorizontalAlignment.Left };
-            var nBg = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0));
-            var hBg = new SolidColorBrush(themeNormal.Color); hBg.Opacity = 0.85;
-            var bf = new FrameworkElementFactory(typeof(Border));
-            bf.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
-            bf.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
-            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
-            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Left);
-            cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-            bf.AppendChild(cp); var tpl = new ControlTemplate(typeof(Button)); tpl.VisualTree = bf; btn.Template = tpl;
-
-            var picker = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 4, 0, 0), Visibility = Visibility.Collapsed };
-            foreach (var k in TextColorRow1)
-            {
-                if (TextColorOptions.ContainsKey(k))
-                    picker.Children.Add(BuildColorSwatch(k, TextColorOptions[k], _currentTextColor, OnTextColorSelected));
-            }
-
-            btn.Click += (s, e) => { picker.Visibility = picker.Visibility == Visibility.Collapsed ? Visibility.Visible : Visibility.Collapsed; };
-            btn.MouseEnter += (s, e) => { btn.Background = hBg; };
-            btn.MouseLeave += (s, e) => { btn.Background = nBg; };
-            hr.Children.Add(btn); row.Children.Add(hr); row.Children.Add(picker);
-            return row;
-        }
-
-        private Border BuildColorSwatch(string name, string hexColor, string selectedKey, Action<string> onClick)
-        {
-            var b = (SolidColorBrush)new BrushConverter().ConvertFromString(hexColor);
-            bool isSelected = (name == selectedKey);
-            var accentColor = (SolidColorBrush)new BrushConverter().ConvertFromString(ButtonSchemes[_currentButtonScheme].Normal);
-            var border = new Border
-            {
-                Width = 28, Height = 28, Margin = new Thickness(3),
-                CornerRadius = new CornerRadius(6),
-                Background = b, Cursor = Cursors.Hand, ToolTip = name,
-                BorderThickness = new Thickness(isSelected ? 2.5 : 1.5),
-                BorderBrush = isSelected ? new SolidColorBrush(accentColor.Color) : new SolidColorBrush(Color.FromArgb(50, 0, 0, 0)),
-                RenderTransformOrigin = new Point(0.5, 0.5),
-            };
-            if (isSelected) border.RenderTransform = new ScaleTransform(1.08, 1.08);
-            border.MouseEnter += (s, e) => {
-                border.BorderBrush = new SolidColorBrush(accentColor.Color);
-                border.BorderThickness = new Thickness(2.5);
-                border.RenderTransform = new ScaleTransform(1.15, 1.15);
-            };
-            border.MouseLeave += (s, e) => {
-                border.BorderBrush = isSelected ? new SolidColorBrush(accentColor.Color) : new SolidColorBrush(Color.FromArgb(50, 0, 0, 0));
-                border.BorderThickness = new Thickness(isSelected ? 2.5 : 1.5);
-                border.RenderTransform = isSelected ? new ScaleTransform(1.08, 1.08) : Transform.Identity;
-            };
-            border.MouseDown += (s, e) => { if (e.LeftButton == MouseButtonState.Pressed) onClick(name); };
-            return border;
-        }
-
         private StackPanel BuildToggleSwitch(string label, bool initialState, Action<bool> onChanged)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 5, 4, 3) };
-            var lt = new TextBlock { Text = label, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = GetTextBrush(), VerticalAlignment = VerticalAlignment.Center, Width = 90 };
-            row.Children.Add(lt);
-            var tc = initialState ? (SolidColorBrush)new BrushConverter().ConvertFromString(ButtonSchemes[_currentButtonScheme].Normal) : new SolidColorBrush(Color.FromRgb(0xCC, 0xCC, 0xCC));
-            var track = new Border { Width = 44, Height = 22, CornerRadius = new CornerRadius(11), Background = tc, Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center };
-            var thumb = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Background = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(initialState ? 24 : 2, 0, 0, 0), Effect = new DropShadowEffect { BlurRadius = 2, ShadowDepth = 1, Color = Colors.Black, Opacity = 0.2 } };
-            var ct = new Grid(); ct.Children.Add(thumb); track.Child = ct;
-            bool isOn = initialState;
-            track.MouseDown += (s, e) => {
-                isOn = !isOn;
-                thumb.BeginAnimation(FrameworkElement.MarginProperty, new ThicknessAnimation { To = new Thickness(isOn ? 24 : 2, 0, 0, 0), Duration = TimeSpan.FromSeconds(0.2), AccelerationRatio = 0.3, DecelerationRatio = 0.3 });
-                var toC = isOn ? ((SolidColorBrush)new BrushConverter().ConvertFromString(ButtonSchemes[_currentButtonScheme].Normal)).Color : Color.FromRgb(0xCC, 0xCC, 0xCC);
-                track.Background.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation { To = toC, Duration = TimeSpan.FromSeconds(0.2) });
-                onChanged(isOn);
+            var row = new StackPanel { Margin = new Thickness(4, 3, 4, 3) };
+            var toggle = new CheckBox
+            {
+                Content = label, IsChecked = initialState, Foreground = _textBrush,
+                VerticalContentAlignment = VerticalAlignment.Center, MinHeight = 20,
             };
-            row.Children.Add(track);
+            toggle.Checked += (s, e) => onChanged(true);
+            toggle.Unchecked += (s, e) => onChanged(false);
+            row.Children.Add(toggle);
             return row;
         }
 
-        private LinearGradientBrush MakeGradient(string s, string e)
+        private void ChooseTheme(bool dark)
         {
-            var b = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
-            b.GradientStops.Add(new GradientStop(((SolidColorBrush)new BrushConverter().ConvertFromString(s)).Color, 0));
-            b.GradientStops.Add(new GradientStop(((SolidColorBrush)new BrushConverter().ConvertFromString(e)).Color, 1));
-            return b;
+            if (_darkTheme == dark) return;
+            _darkTheme = dark;
+            ApplyTheme();
+            SaveSettings();
         }
 
-        private string DarkenHex(string hex, double f)
+        private void SetSelected(Button button, bool selected)
         {
-            var c = ((SolidColorBrush)new BrushConverter().ConvertFromString(hex)).Color;
-            return string.Format("#{0:X2}{1:X2}{2:X2}", (byte)(c.R * f), (byte)(c.G * f), (byte)(c.B * f));
+            button.Background = selected ? _selectedBrush : Brushes.Transparent;
+            button.Foreground = selected ? _accentTextBrush : _mutedBrush;
+            System.Windows.Automation.AutomationProperties.SetItemStatus(button, selected ? "已选中" : "");
+        }
+
+        private static void NameIconButton(Button button, string name)
+        {
+            button.ToolTip = name;
+            System.Windows.Automation.AutomationProperties.SetName(button, name);
+        }
+
+        private Button CreateButton(string text, double height, Action action)
+        {
+            if (_buttonTemplate == null)
+            {
+                var frame = new FrameworkElementFactory(typeof(Border), "Frame");
+                frame.SetValue(Border.CornerRadiusProperty, new CornerRadius(7));
+                frame.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(BackgroundProperty));
+                frame.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(ForegroundProperty));
+                var body = new FrameworkElementFactory(typeof(ContentPresenter));
+                body.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+                body.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+                frame.AppendChild(body);
+                _buttonTemplate = new ControlTemplate(typeof(Button)) { VisualTree = frame };
+                var hover = new Trigger { Property = IsMouseOverProperty, Value = true };
+                hover.Setters.Add(new Setter(Border.BorderThicknessProperty, new Thickness(1), "Frame"));
+                _buttonTemplate.Triggers.Add(hover);
+                var pressed = new Trigger { Property = System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty, Value = true };
+                pressed.Setters.Add(new Setter(OpacityProperty, 0.76, "Frame"));
+                _buttonTemplate.Triggers.Add(pressed);
+                var focus = new Trigger { Property = IsKeyboardFocusedProperty, Value = true };
+                focus.Setters.Add(new Setter(Border.BorderThicknessProperty, new Thickness(1), "Frame"));
+                _buttonTemplate.Triggers.Add(focus);
+            }
+
+            var button = new Button
+            {
+                Content = text, Height = height, FontSize = 13, FontWeight = FontWeights.SemiBold,
+                Foreground = _mutedBrush, Background = Brushes.Transparent, Cursor = Cursors.Hand,
+                Template = _buttonTemplate, FocusVisualStyle = null,
+            };
+            button.Click += (s, e) => action();
+            return button;
         }
 
         private StackPanel BuildButtonRow()
         {
-            var stack = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-            var scheme = ButtonSchemes[_currentButtonScheme];
-            if (_useGradient && ButtonSchemes.ContainsKey(_currentGradientScheme))
+            var row = new StackPanel
             {
-                var gs = ButtonSchemes[_currentGradientScheme];
-                var ng = MakeGradient(gs.Hover, gs.Press);
-                var hg = MakeGradient(gs.Normal, gs.Hover);
-                var pg = MakeGradient(gs.Press, DarkenHex(gs.Press, 0.65));
-                stack.Children.Add(BuildButtonGradient("\u590d\u5236", VK_C, ng, hg, pg, gs.Foreground));
-                stack.Children.Add(BuildButtonGradient("\u526a\u5207", VK_X, ng, hg, pg, gs.Foreground));
-                stack.Children.Add(BuildButtonGradient("\u7c98\u8d34", VK_V, ng, hg, pg, gs.Foreground));
-                stack.Children.Add(BuildScreenshotButtonGradient(gs));
-            }
-            else
+                Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            row.Children.Add(BuildActionButton("\uE8C8", "复制", () => SimulateCtrlKey(VK_C)));
+            row.Children.Add(BuildActionButton("\uE8C6", "剪切", () => SimulateCtrlKey(VK_X)));
+            row.Children.Add(BuildActionButton("\uE77F", "粘贴", () => SimulateCtrlKey(VK_V)));
+            row.Children.Add(BuildActionButton("\uE722", "截图", LaunchScreenshot));
+            return row;
+        }
+
+        private Button BuildActionButton(string icon, string text, Action action)
+        {
+            var button = CreateButton(text, 52, action);
+            button.Width = 81;
+            button.Margin = new Thickness(3, 0, 3, 0);
+            button.Background = _surfaceBrush;
+            button.Foreground = _textBrush;
+            NameIconButton(button, text);
+            var content = new StackPanel { Orientation = Orientation.Vertical };
+            content.Children.Add(new TextBlock
             {
-                stack.Children.Add(BuildButton("\u590d\u5236", VK_C, scheme.Normal, scheme.Hover, scheme.Press, scheme.Foreground));
-                stack.Children.Add(BuildButton("\u526a\u5207", VK_X, scheme.Normal, scheme.Hover, scheme.Press, scheme.Foreground));
-                stack.Children.Add(BuildButton("\u7c98\u8d34", VK_V, scheme.Normal, scheme.Hover, scheme.Press, scheme.Foreground));
-                stack.Children.Add(BuildScreenshotButton());
-            }
-            return stack;
+                Text = icon, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 15,
+                Foreground = _accentTextBrush, HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 3),
+            });
+            content.Children.Add(new TextBlock { Text = text, HorizontalAlignment = HorizontalAlignment.Center });
+            button.Content = content;
+            var scale = new ScaleTransform(1, 1);
+            button.RenderTransformOrigin = new Point(0.5, 0.5);
+            button.RenderTransform = scale;
+            button.MouseEnter += (s, e) => ScaleActionButton(scale, 1.025);
+            button.MouseLeave += (s, e) => ScaleActionButton(scale, 1);
+            return button;
         }
 
-        private Button BuildButton(string text, byte kc, string nh, string hh, string ph, string fh = "#FFFFFF")
+        private static void ScaleActionButton(ScaleTransform scale, double target)
         {
-            return BuildButtonCore(text, kc, (SolidColorBrush)new BrushConverter().ConvertFromString(nh), (SolidColorBrush)new BrushConverter().ConvertFromString(hh), (SolidColorBrush)new BrushConverter().ConvertFromString(ph), (SolidColorBrush)new BrushConverter().ConvertFromString(fh));
-        }
-
-        private Button BuildButtonGradient(string text, byte kc, Brush nb, Brush hb, Brush pb, string fh)
-        {
-            return BuildButtonCore(text, kc, nb, hb, pb, (SolidColorBrush)new BrushConverter().ConvertFromString(fh));
-        }
-
-        private Button BuildButtonCore(string text, byte kc, Brush nb, Brush hb, Brush pb, Brush fb)
-        {
-            var btn = new Button { Content = text, Width = 76, Height = 44, Margin = new Thickness(5), Cursor = Cursors.Hand, FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = fb, Background = nb, BorderThickness = new Thickness(0), RenderTransformOrigin = new Point(0.5, 0.5) };
-            var bf = new FrameworkElementFactory(typeof(Border)); bf.SetValue(Border.CornerRadiusProperty, new CornerRadius(10)); bf.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty)); bf.SetValue(Border.EffectProperty, new DropShadowEffect { BlurRadius = 6, ShadowDepth = 2, Color = Colors.Black, Opacity = 0.25 });
-            var cp = new FrameworkElementFactory(typeof(ContentPresenter)); cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center); cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-            bf.AppendChild(cp); var tpl = new ControlTemplate(typeof(Button)); tpl.VisualTree = bf; btn.Template = tpl;
-            btn.MouseEnter += (s, e) => { btn.Background = hb; btn.RenderTransform = new ScaleTransform(1.06, 1.06); var sh = btn.Effect as DropShadowEffect; if (sh != null) { sh.BlurRadius = 10; sh.Opacity = 0.35; } };
-            btn.MouseLeave += (s, e) => { btn.Background = nb; btn.RenderTransform = Transform.Identity; var sh = btn.Effect as DropShadowEffect; if (sh != null) { sh.BlurRadius = 6; sh.Opacity = 0.25; } };
-            btn.PreviewMouseLeftButtonDown += (s, e) => { btn.Background = pb; btn.RenderTransform = new ScaleTransform(0.93, 0.93); var sh = btn.Effect as DropShadowEffect; if (sh != null) { sh.BlurRadius = 3; sh.Opacity = 0.15; } };
-            btn.PreviewMouseLeftButtonUp += (s, e) => { btn.Background = hb; btn.RenderTransform = new ScaleTransform(1.06, 1.06); var sh = btn.Effect as DropShadowEffect; if (sh != null) { sh.BlurRadius = 10; sh.Opacity = 0.35; } };
-            btn.Click += (s, e) => SimulateCtrlKey(kc);
-            return btn;
-        }
-
-        private Button BuildScreenshotButton()
-        {
-            var sc = ButtonSchemes[_currentButtonScheme];
-            return BuildScreenshotCore((SolidColorBrush)new BrushConverter().ConvertFromString(sc.Normal), (SolidColorBrush)new BrushConverter().ConvertFromString(sc.Hover), (SolidColorBrush)new BrushConverter().ConvertFromString(sc.Press), (SolidColorBrush)new BrushConverter().ConvertFromString(sc.Foreground));
-        }
-
-        private Button BuildScreenshotButtonGradient(ButtonColorScheme gs)
-        {
-            return BuildScreenshotCore(MakeGradient(gs.Hover, gs.Press), MakeGradient(gs.Normal, gs.Hover), MakeGradient(gs.Press, DarkenHex(gs.Press, 0.65)), (SolidColorBrush)new BrushConverter().ConvertFromString(gs.Foreground));
-        }
-
-        private Button BuildScreenshotCore(Brush nb, Brush hb, Brush pb, Brush fb)
-        {
-            var btn = new Button { Content = "\u622a\u56fe", Width = 76, Height = 44, Margin = new Thickness(5), Cursor = Cursors.Hand, FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = fb, Background = nb, BorderThickness = new Thickness(0), RenderTransformOrigin = new Point(0.5, 0.5) };
-            var bf = new FrameworkElementFactory(typeof(Border)); bf.SetValue(Border.CornerRadiusProperty, new CornerRadius(10)); bf.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty)); bf.SetValue(Border.EffectProperty, new DropShadowEffect { BlurRadius = 6, ShadowDepth = 2, Color = Colors.Black, Opacity = 0.25 });
-            var cp = new FrameworkElementFactory(typeof(ContentPresenter)); cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center); cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-            bf.AppendChild(cp); var tpl = new ControlTemplate(typeof(Button)); tpl.VisualTree = bf; btn.Template = tpl;
-            btn.MouseEnter += (s, e) => { btn.Background = hb; btn.RenderTransform = new ScaleTransform(1.06, 1.06); var sh = btn.Effect as DropShadowEffect; if (sh != null) { sh.BlurRadius = 10; sh.Opacity = 0.35; } };
-            btn.MouseLeave += (s, e) => { btn.Background = nb; btn.RenderTransform = Transform.Identity; var sh = btn.Effect as DropShadowEffect; if (sh != null) { sh.BlurRadius = 6; sh.Opacity = 0.25; } };
-            btn.PreviewMouseLeftButtonDown += (s, e) => { btn.Background = pb; btn.RenderTransform = new ScaleTransform(0.93, 0.93); var sh = btn.Effect as DropShadowEffect; if (sh != null) { sh.BlurRadius = 3; sh.Opacity = 0.15; } };
-            btn.PreviewMouseLeftButtonUp += (s, e) => { btn.Background = hb; btn.RenderTransform = new ScaleTransform(1.06, 1.06); var sh = btn.Effect as DropShadowEffect; if (sh != null) { sh.BlurRadius = 10; sh.Opacity = 0.35; } };
-            btn.Click += (s, e) => LaunchScreenshot();
-            return btn;
+            var tween = MotionEnabled ? Motion(scale.ScaleX, target, 110) : null;
+            scale.ScaleX = scale.ScaleY = target;
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, tween);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, tween);
         }
 
         private void ToggleSettings()
         {
             _isSettingsOpen = !_isSettingsOpen;
-            if (_isSettingsOpen) { _settingsPanel.Visibility = Visibility.Visible; SizeToContent = SizeToContent.Height; MinHeight = 90; }
-            else { _settingsPanel.Visibility = Visibility.Collapsed; SizeToContent = SizeToContent.Manual; Height = _currentPage == 0 ? 120 : 440; MinHeight = _currentPage == 0 ? 120 : 440; UpdateLayout(); }
-        }
-
-        private void OnBackgroundColorSelected(string n) { string hex; if (BackgroundColors.TryGetValue(n, out hex)) { _currentBackgroundColor = n; var b = (SolidColorBrush)new BrushConverter().ConvertFromString(hex); _mainBorder.Background = b; SaveSettings(); RebuildSettingsPanel(); } }
-        private void OnButtonColorSelected(string n) { if (ButtonSchemes.ContainsKey(n)) { _currentButtonScheme = n; _currentGradientScheme = n; RebuildButtonRow(); SaveSettings(); RebuildSettingsPanel(); } }
-        private void OnGradientColorSelected(string n) { if (ButtonSchemes.ContainsKey(n)) { _useGradient = true; _currentGradientScheme = n; RebuildButtonRow(); SaveSettings(); RebuildSettingsPanel(); } }
-
-        private SolidColorBrush GetTextBrush()
-        {
-            string hex;
-            if (!TextColorOptions.TryGetValue(_currentTextColor, out hex)) hex = "#424242";
-            try { return (SolidColorBrush)new BrushConverter().ConvertFromString(hex); }
-            catch { return new SolidColorBrush(Color.FromRgb(0x42, 0x42, 0x42)); }
-        }
-        private void OnTextColorSelected(string n) { if (TextColorOptions.ContainsKey(n)) { _currentTextColor = n; SaveSettings(); RebuildSettingsPanel(); } }
-
-        private void RebuildSettingsPanel()
-        {
-            var old = _settingsPanel;
-            var newPanel = BuildSettingsPanel();
-            Grid.SetRow(newPanel, 2);
-            _mainGrid.Children.Remove(old);
-            _mainGrid.Children.Add(newPanel);
-            _settingsPanel = newPanel;
-            if (_isSettingsOpen) { newPanel.Visibility = Visibility.Visible; SizeToContent = SizeToContent.Height; MinHeight = 90; }
-            else { newPanel.Visibility = Visibility.Collapsed; }
-        }
-
-        private void ApplyBackgroundColor()
-        {
-            string hex;
-            if (BackgroundColors.TryGetValue(_currentBackgroundColor, out hex))
+            SetSelected((Button)_settingsButton, _isSettingsOpen);
+            if (_isSettingsOpen)
             {
-                var b = (SolidColorBrush)new BrushConverter().ConvertFromString(hex);
-                _mainBorder.Background = b;
+                BeginAnimation(HeightProperty, null);
+                _settingsPanel.Visibility = Visibility.Visible;
+                SizeToContent = SizeToContent.Height;
+                FadeIn(_settingsPanel, 0.25, 160);
             }
-        }
-
-        private void RebuildButtonRow()
-        {
-            var old = _buttonRow; _buttonRow = BuildButtonRow();
-            _page0.Child = _buttonRow;
+            else
+            {
+                double fromHeight = ActualHeight;
+                _settingsPanel.Visibility = Visibility.Collapsed;
+                ResizeForPage(fromHeight, true);
+            }
         }
 
         private void GetDpiScale(out double scaleX, out double scaleY)
@@ -2210,16 +1767,15 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)), Background = Bru
             {
                 if (File.Exists(SettingsPath))
                 {
+                    bool? savedTheme = null;
+                    bool legacyDark = false;
                     foreach (var line in File.ReadAllLines(SettingsPath))
                     {
                         var parts = line.Split(new[] { '=' }, 2);
                         if (parts.Length != 2) continue;
                         var k = parts[0].Trim(); var v = parts[1].Trim();
-                        if (k == "buttonScheme" && ButtonSchemes.ContainsKey(v)) _currentButtonScheme = v;
-                        else if (k == "bgColor" && BackgroundColors.ContainsKey(v)) _currentBackgroundColor = v;
-                        else if (k == "useGradient") bool.TryParse(v, out _useGradient);
-                        else if (k == "gradientScheme" && ButtonSchemes.ContainsKey(v)) _currentGradientScheme = v;
-                        else if (k == "textColor" && TextColorOptions.ContainsKey(v)) _currentTextColor = v;
+                        if (k == "theme" && (v == "light" || v == "dark")) savedTheme = v == "dark";
+                        else if (k == "bgColor") legacyDark = v == "\u9ed1" || v == "\u6df1\u7070";
                         else if (k == "topmost") bool.TryParse(v, out _isTopmost);
                         else if (k == "edgeSnap") bool.TryParse(v, out _edgeSnapEnabled);
                         else if (k == "maxHistory") { int mh; if (int.TryParse(v, out mh) && mh > 0) _maxHistory = mh; }
@@ -2230,6 +1786,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)), Background = Bru
                         else if (k == "extractImage") bool.TryParse(v, out _extractImageEnabled);
                         else if (k == "saveScreenshot") bool.TryParse(v, out _saveScreenshotToDesktop);
                     }
+                    _darkTheme = savedTheme ?? legacyDark;
                 }
                 LoadCommonItems();
                 LoadClipboardHistory();
@@ -2242,9 +1799,7 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)), Background = Bru
             try
             {
                 File.WriteAllLines(SettingsPath, new string[] {
-                    "buttonScheme=" + _currentButtonScheme, "bgColor=" + _currentBackgroundColor,
-                    "useGradient=" + _useGradient.ToString().ToLower(), "gradientScheme=" + _currentGradientScheme,
-                    "textColor=" + _currentTextColor,
+                    "theme=" + (_darkTheme ? "dark" : "light"),
                     "topmost=" + _isTopmost.ToString().ToLower(), "edgeSnap=" + _edgeSnapEnabled.ToString().ToLower(),
                     "maxHistory=" + _maxHistory.ToString(),
                     "transparencyEnabled=" + _isTransparencyEnabled.ToString().ToLower(), "transparencyValue=" + _transparencyValue.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -2598,14 +2153,16 @@ Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 142)), Background = Bru
             };
             var border = new Border
             {
-                CornerRadius = new CornerRadius(0),
-                Background = new SolidColorBrush(Color.FromArgb(230, 40, 40, 45)),
+                CornerRadius = new CornerRadius(8),
+                Background = _surfaceBrush,
+                BorderBrush = _lineBrush,
+                BorderThickness = new Thickness(1),
                 Effect = new DropShadowEffect { BlurRadius = 8, ShadowDepth = 2, Color = Colors.Black, Opacity = 0.3 },
                 Child = new TextBlock
                 {
                     Text = "\u8bc6\u522b\u5b8c\u6210\uff0c\u5df2\u5199\u5165\u526a\u8d34\u677f",
                     FontSize = 13,
-                    Foreground = Brushes.White,
+                    Foreground = _textBrush,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,
                 }
